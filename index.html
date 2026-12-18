@@ -258,13 +258,6 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 .shot-item img{display:block; width:100%; height:auto;}
 .modal-links{display:flex; gap:10px; flex-wrap:wrap; margin-top:24px;}
 
-/* ---------- sound dock ---------- */
-.dock{position:fixed; right:16px; bottom:16px; z-index:85; width:216px; background:#fff; border:1.5px solid var(--ink); box-shadow:6px 6px 0 var(--ink); transform:translateY(calc(100% + 40px)); transition:transform .6s var(--ease);}
-.dock.show{transform:none;}
-.dock-head{display:flex; justify-content:space-between; align-items:center; padding:6px 6px 6px 10px; font-size:12px; font-weight:700; text-transform:uppercase; border-bottom:1.5px solid var(--ink); background:var(--green);}
-.dock-head button{background:#fff; border:1.5px solid var(--ink); width:24px; height:24px; font-size:12px; cursor:pointer;}
-.dock-player{width:200px; height:200px; margin:6px auto;}
-.dock-player iframe{display:block;}
 
 /* ---------- reveal ---------- */
 .js .rv{opacity:0; transform:translateY(34px); transition:opacity .9s var(--ease), transform .9s var(--ease);}
@@ -274,7 +267,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 html{scroll-behavior:auto;}
 .js .rv{opacity:1; transform:none; transition:none;}
 .ltr{animation:none !important;}
-.menu, .dock, .board, .modal-panel{transition:none; animation:none;}
+.menu, .board, .modal-panel{transition:none; animation:none;}
 }
 
 /* ---------- personal touches ---------- */
@@ -605,12 +598,6 @@ html{scroll-behavior:auto;}
     </div>
     <div class="modal-body" id="modalBody"></div>
   </div>
-</div>
-
-<!-- ============ BACKGROUND SCORE ============ -->
-<div class="dock" id="dock" aria-label="Background score player">
-  <div class="dock-head"><span>♪ Background score</span><button id="dockClose" aria-label="Stop the background score">✕</button></div>
-  <div class="dock-player"><div id="ytPlayer"></div></div>
 </div>
 
 <script>
@@ -1021,61 +1008,6 @@ document.addEventListener('keydown', e => {
   if(e.key !== 'Escape') return;
   if(menu.classList.contains('open')) setMenu(false); else closeProject();
 });
-
-/* ---------- background score (YouTube, looped) ----------
-   Browsers only allow sound after the visitor interacts with the page, so the
-   music tries to start straight away and otherwise starts on the first click,
-   tap or key press. The ✕ on the player stops it. */
-document.documentElement.classList.add('entered');
-const YT_ID = '0jXTBAGv9ZQ';
-const dock = document.getElementById('dock');
-let player = null, ytReady = false, ytFailed = false, userMuted = false, playing = false;
-
-function setSoundUI(on){
-  playing = on;
-  dock.classList.toggle('show', on);
-}
-function audioFail(){
-  ytFailed = true;
-  setSoundUI(false);
-}
-function play(){
-  if(!ytReady || ytFailed || userMuted) return;
-  player.unMute(); player.setVolume(45); player.playVideo();
-}
-window.onYouTubeIframeAPIReady = function(){
-  player = new YT.Player('ytPlayer', {
-    width: 200, height: 200, videoId: YT_ID,
-    playerVars: { loop: 1, playlist: YT_ID, controls: 1, playsinline: 1, rel: 0 },
-    events: {
-      onReady: () => { ytReady = true; play(); },
-      onStateChange: e => {
-        if(e.data === YT.PlayerState.ENDED){ player.seekTo(0); player.playVideo(); return; }
-        if(e.data === YT.PlayerState.PLAYING) setSoundUI(true);
-        if(e.data === YT.PlayerState.PAUSED) setSoundUI(false);
-      },
-      onError: () => audioFail()
-    }
-  });
-};
-(function(){
-  const s = document.createElement('script');
-  s.src = 'https://www.youtube.com/iframe_api';
-  s.async = true;
-  s.onerror = () => audioFail();
-  document.head.appendChild(s);
-})();
-/* first interaction anywhere starts the music (unless the visitor muted it) */
-function firstGesture(e){
-  if(e.target.closest && e.target.closest('#dock')) return;
-  if(!playing){
-    play();
-    setTimeout(() => { if(!playing && !userMuted && ytReady && !ytFailed){ dock.classList.add('show'); } }, 2500);
-  }
-  ['pointerdown','keydown','touchstart'].forEach(t => removeEventListener(t, firstGesture, true));
-}
-['pointerdown','keydown','touchstart'].forEach(t => addEventListener(t, firstGesture, true));
-document.getElementById('dockClose').addEventListener('click', () => { userMuted = true; if(player && ytReady) player.pauseVideo(); setSoundUI(false); });
 
 /* ---------- scroll progress ---------- */
 const prog = document.getElementById('progress');
